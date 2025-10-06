@@ -210,6 +210,7 @@ function createTodayTaskCard(task) {
   const slaStatus = getSLAStatus(task.sla_time);
   const progress = calculateTaskProgress(task);
   const isOverdueTask = task.assignment_type === 'overdue';
+  const isTemporary = task.task_type === 'temporary';
   
   // Generar etiqueta de atraso si es una tarea atrasada
   const overdueBadge = isOverdueTask ? `
@@ -218,6 +219,30 @@ function createTodayTaskCard(task) {
         <i class="fas fa-exclamation-triangle me-1"></i>
         ATRASADA
       </span>
+    </div>
+  ` : '';
+  
+  // Generar badge de prioridad solo para tareas temporales
+  const priorityBadge = (isTemporary && task.priority) ? `
+    <div class="mb-2">
+      <span class="badge bg-${task.priority === 'urgent' ? 'danger' : task.priority === 'high' ? 'warning' : 'success'}">
+        <i class="fas fa-${task.priority === 'urgent' ? 'exclamation-triangle' : task.priority === 'high' ? 'exclamation' : 'check-circle'} me-1"></i>
+        ${task.priority === 'urgent' ? '🔴 Urgente' : task.priority === 'high' ? '🟡 Alta' : '🟢 Normal'}
+      </span>
+    </div>
+  ` : '';
+  
+  // Generar información temporal para tareas temporales
+  const temporaryInfo = (isTemporary && task.temporary_config) ? `
+    <div class="mb-2">
+      <small class="text-warning">
+        <i class="fas fa-clock me-1"></i>
+        Tarea Temporal
+        ${task.temporary_config.type === 'single' && task.temporary_config.single_date ? ` - ${task.temporary_config.single_date}` : ''}
+        ${task.temporary_config.type === 'range' && task.temporary_config.start_date && task.temporary_config.end_date ? ` - Del ${task.temporary_config.start_date} al ${task.temporary_config.end_date}` : ''}
+        ${task.temporary_config.type === 'recurring' && task.temporary_config.specific_days ? ` - Días: ${task.temporary_config.specific_days.join(', ')}` : ''}
+        ${task.temporary_config.time_limit ? ` - Hora límite: ${task.temporary_config.time_limit}` : ''}
+      </small>
     </div>
   ` : '';
   
@@ -241,8 +266,10 @@ function createTodayTaskCard(task) {
         <div class="row align-items-center">
           <div class="col-md-8">
             ${overdueBadge}
+            ${priorityBadge}
             <h6 class="mb-1">${task.title}</h6>
             <p class="text-muted mb-2">${task.description}</p>
+            ${temporaryInfo}
             ${overdueInfo}
             <div class="d-flex align-items-center flex-wrap">
               <span class="badge bg-${getModeColor(task.mode)} me-2">${getModeText(task.mode)}</span>

@@ -450,6 +450,7 @@
         
         // Variable global para almacenar todos los empleados de agenda
         let allEmployees = [];
+        let allDepartments = [];
         
         // Variable global para almacenar todas las etiquetas
         let allTags = [];
@@ -483,20 +484,20 @@
         }
         
         // Cargar datos de configuración cuando se carga la sección
-        function loadConfigurationData() {
+        async function loadConfigurationData() {
             console.log('🔧 Cargando datos de configuración...');
             
-            // Cargar empleados
-            loadEmployees();
+            // Cargar empleados primero
+            await loadEmployees();
             
             // Cargar departamentos para los selects
             loadDepartmentsForSelect();
             
-            // Cargar tareas
-            loadTasks();
-            
             // Cargar departamentos
-            loadDepartments();
+            await loadDepartments();
+            
+            // Cargar tareas después de que se carguen los empleados y departamentos
+            loadTasks();
             
             // Cargar etiquetas
             loadTags();
@@ -520,7 +521,11 @@
                 if (data.success && data.data) {
                     // Asegurar que data.data sea un array
                     if (Array.isArray(data.data)) {
-                        // Los empleados de agenda se guardan en una variable local, no global
+                        // Guardar empleados en la variable global
+                        allEmployees = data.data;
+                        console.log('✅ Empleados de agenda almacenados globalmente:', allEmployees.length);
+                        console.log('🔍 Primer empleado:', allEmployees[0]);
+                        // También renderizar para la UI
                         renderEmployees(data.data);
                     } else {
                         console.error('❌ data.data no es un array:', typeof data.data, data.data);
@@ -1277,6 +1282,7 @@
                 console.log('📊 Respuesta de departamentos:', data);
                 
                 if (data.success && data.data) {
+                    allDepartments = data.data; // Guardar departamentos globalmente
                     renderDepartments(data.data);
                 } else {
                     showConfigurationError('Error al cargar departamentos: ' + (data.message || 'Error desconocido'));
@@ -1874,73 +1880,7 @@
         }
         
         // Filtrar empleados de agenda por departamento
-        function filterUsersByDepartment(modalType) {
-            const departmentSelect = document.getElementById(`${modalType}TaskDepartment`);
-            const usersContainer = document.getElementById(`${modalType}TaskUsers`);
-            const selectedDepartment = departmentSelect.value;
-            
-            console.log('🔍 Filtrando EMPLEADOS de agenda por departamento:', selectedDepartment);
-            
-            // Limpiar contenedor
-            usersContainer.innerHTML = '';
-            
-            if (allEmployees.length === 0) {
-                usersContainer.innerHTML = '<div class="text-center text-muted">No hay empleados disponibles</div>';
-                return;
-            }
-            
-            let filteredEmployees = allEmployees;
-            
-            // Si se seleccionó un departamento específico para empleados de agenda
-            // Los empleados de agenda usan campo 'departamento'
-            if (selectedDepartment) {
-                filteredEmployees = allEmployees.filter(employee => employee.departamento === selectedDepartment);
-                console.log(`👥 Empleados filtrados para departamento ${selectedDepartment}:`, filteredEmployees.length);
-            } else {
-                console.log('👥 Mostrando todos los empleados (sin departamento):', filteredEmployees.length);
-            }
-            
-            // Agregar checkboxes de empleados
-            if (filteredEmployees.length === 0) {
-                usersContainer.innerHTML = '<div class="text-center text-muted">No hay empleados en este departamento</div>';
-            } else {
-                filteredEmployees.forEach(employee => {
-                    const checkboxDiv = document.createElement('div');
-                    checkboxDiv.className = 'form-check mb-2';
-                    
-                    const checkbox = document.createElement('input');
-                    checkbox.type = 'checkbox';
-                    checkbox.className = 'form-check-input';
-                    checkbox.id = `${modalType}User_${employee._id}`;
-                    checkbox.value = employee._id;
-                    
-                    const label = document.createElement('label');
-                    label.className = 'form-check-label d-flex align-items-center';
-                    label.htmlFor = `${modalType}User_${employee._id}`;
-                    
-                    const avatar = document.createElement('div');
-                    avatar.className = 'bg-primary text-white rounded-circle me-2 d-flex align-items-center justify-content-center';
-                    avatar.style.width = '32px';
-                    avatar.style.height = '32px';
-                    avatar.style.fontSize = '12px';
-                    avatar.textContent = (employee.name).charAt(0).toUpperCase();
-                    
-                    const userInfo = document.createElement('div');
-                    userInfo.innerHTML = `
-                        <div class="fw-medium">${employee.name}</div>
-                        <small class="text-muted">${employee.cargo || 'Sin cargo'}</small>
-                    `;
-                    
-                    label.appendChild(avatar);
-                    label.appendChild(userInfo);
-                    
-                    checkboxDiv.appendChild(checkbox);
-                    checkboxDiv.appendChild(label);
-                    
-                    usersContainer.appendChild(checkboxDiv);
-                });
-            }
-        }
+        // Función eliminada - ya no se usa con la nueva estructura de asignación
         
         // Mostrar modal para agregar tarea
         async function showAddTaskModal() {
@@ -1952,28 +1892,32 @@
             document.getElementById('addTaskMode').value = 'binary';
             document.getElementById('addTaskPeriodicity').value = 'daily';
             document.getElementById('addTaskTarget').value = '1';
-            document.getElementById('addTaskSLA').value = '';
-            document.getElementById('addTaskEvidence').checked = false;
-            document.getElementById('addTaskDepartment').value = '';
+            // document.getElementById('addTaskSLA').value = ''; // Campo eliminado
+            // document.getElementById('addTaskEvidence').checked = false; // Ahora es botón
+            // document.getElementById('addTaskDepartment').value = ''; // Elemento eliminado
+            
+            // NUEVA LÓGICA: Limpiar campos de asignación
+            document.getElementById('addTaskAssignmentType').value = '';
+            
+            // Limpiar contenedores de asignación
+            document.getElementById('userAssignmentContainer').style.display = 'none';
+            document.getElementById('departmentAssignmentContainer').style.display = 'none';
             
             // Limpiar contenedores de empleados y etiquetas
-            document.getElementById('addTaskUsers').innerHTML = '<div class="text-center text-muted">Cargando empleados...</div>';
+            document.getElementById('addTaskUsers').innerHTML = '<div class="text-center text-muted">Selecciona un tipo de asignación primero</div>';
             document.getElementById('addTaskTags').innerHTML = '<div class="text-center text-muted">Cargando etiquetas...</div>';
             
-            // ✅ CAMBIO PRINCIPAL: Asegurar que los EMPLEADOS DE AGENDA estén cargados
-            if (allEmployees.length === 0) {
-                console.log('👥 Cargando empleados de agenda antes de abrir modal de creación');
-                await loadEmployeesForTaskModals();
-            }
+            // Limpiar tarjetas de asignación
+            const userCard = document.getElementById('userAssignmentCard');
+            const deptCard = document.getElementById('departmentAssignmentCard');
+            if (userCard) userCard.classList.remove('border-primary', 'bg-light');
+            if (deptCard) deptCard.classList.remove('border-success', 'bg-light');
             
             // Asegurar que las etiquetas estén cargadas
             if (allTags.length === 0) {
                 console.log('🏷️ Cargando etiquetas antes de abrir modal de creación');
                 await loadTags();
             }
-            
-            // Cargar todos los empleados inicialmente (sin departamento)
-            filterUsersByDepartment('add');
             
             // Cargar etiquetas
             loadTagsForTaskSelect('add');
@@ -1988,14 +1932,36 @@
             try {
                 console.log('💾 Guardando nueva tarea');
                 
-                // Obtener usuarios asignados de checkboxes
-                const userCheckboxes = document.querySelectorAll('#addTaskUsers input[type="checkbox"]:checked');
-                const assignedUsers = Array.from(userCheckboxes).map(checkbox => checkbox.value);
+                // Obtener tipo de asignación
+                const assignmentType = document.getElementById('addTaskAssignmentType').value;
                 
-                // Validar que se hayan seleccionado usuarios
-                if (assignedUsers.length === 0) {
-                    showAlert('Debes seleccionar al menos un usuario para asignar la tarea', 'warning');
+                if (!assignmentType) {
+                    showAlert('Debes seleccionar un tipo de asignación (Usuario o Departamento)', 'warning');
                     return;
+                }
+                
+                let assignedUsers = [];
+                let assignedDepartment = null;
+                
+                // Validar según el tipo de asignación
+                if (assignmentType === 'user') {
+                    // Obtener usuarios asignados de checkboxes
+                    const userCheckboxes = document.querySelectorAll('#addTaskUsers input[type="checkbox"]:checked');
+                    assignedUsers = Array.from(userCheckboxes).map(checkbox => checkbox.value);
+                    
+                    if (assignedUsers.length === 0) {
+                        showAlert('Debes seleccionar al menos un usuario para asignar la tarea', 'warning');
+                        return;
+                    }
+                    
+                } else if (assignmentType === 'department') {
+                    // Obtener departamento seleccionado
+                    assignedDepartment = document.getElementById('addTaskDepartmentSelect').value;
+                    
+                    if (!assignedDepartment) {
+                        showAlert('Debes seleccionar un departamento para asignar la tarea', 'warning');
+                        return;
+                    }
                 }
                 
                 // Obtener etiquetas seleccionadas de checkboxes
@@ -2008,11 +1974,16 @@
                     mode: document.getElementById('addTaskMode').value,
                     periodicity: document.getElementById('addTaskPeriodicity').value,
                     target_per_period: parseInt(document.getElementById('addTaskTarget').value) || 1,
-                    sla_time: document.getElementById('addTaskSLA').value || null,
-                    requires_evidence: document.getElementById('addTaskEvidence').checked,
-                    department: document.getElementById('addTaskDepartment').value || null,
-                    assigned_users: assignedUsers,
-                    specific_days: [], // Por ahora vacío, se puede expandir
+                    requires_evidence: document.getElementById('addTaskEvidence').value === 'true',
+                    
+                    // NUEVA LÓGICA DE ASIGNACIÓN
+                    assignment_type: assignmentType,
+                    assigned_users: assignmentType === 'user' ? assignedUsers : [],
+                    assigned_department: assignmentType === 'department' ? assignedDepartment : null,
+                    
+                    // CAMPOS DE COMPATIBILIDAD
+                    department: null,
+                    specific_days: [],
                     tags: selectedTags
                 };
                 
@@ -2071,42 +2042,73 @@
                     document.getElementById('editTaskMode').value = task.mode;
                     document.getElementById('editTaskPeriodicity').value = task.periodicity;
                     document.getElementById('editTaskTarget').value = task.target_per_period || 1;
-                    document.getElementById('editTaskSLA').value = task.sla_time || '';
-                    document.getElementById('editTaskEvidence').checked = task.requires_evidence || false;
-                    document.getElementById('editTaskDepartment').value = task.department || '';
+                    // document.getElementById('editTaskSLA').value = task.sla_time || ''; // Campo eliminado
+                    // document.getElementById('editTaskEvidence').checked = task.requires_evidence || false; // Ahora es botón
+                    
+                    // Configurar botones de evidencia
+                    const requiresEvidence = task.requires_evidence || false;
+                    const evidenceBtn = document.getElementById('editTaskEvidenceBtn');
+                    const noEvidenceBtn = document.getElementById('editTaskNoEvidenceBtn');
+                    const evidenceInput = document.getElementById('editTaskEvidence');
+                    
+                    evidenceInput.value = requiresEvidence.toString();
+                    
+                    if (requiresEvidence) {
+                        evidenceBtn.className = 'btn btn-success';
+                        noEvidenceBtn.className = 'btn btn-outline-secondary';
+                    } else {
+                        evidenceBtn.className = 'btn btn-outline-success';
+                        noEvidenceBtn.className = 'btn btn-secondary';
+                    }
+                    
+                    // NUEVA LÓGICA: Configurar tipo de asignación
+                    const assignmentType = task.assignment_type || 'user';
+                    document.getElementById('editTaskAssignmentType').value = assignmentType;
+                    
+                    // Activar el tipo de asignación correspondiente
+                    if (typeof selectEditAssignmentType === 'function') {
+                        selectEditAssignmentType(assignmentType);
+                    }
                     
                     // Limpiar contenedores primero
                     document.getElementById('editTaskUsers').innerHTML = '<div class="text-center text-muted">Cargando empleados...</div>';
                     document.getElementById('editTaskTags').innerHTML = '<div class="text-center text-muted">Cargando etiquetas...</div>';
                     
-                    // ✅ CAMBIO: Asegurar que los EMPLEADOS DE AGENDA estén cargados
-                    if (allEmployees.length === 0) {
-                        console.log('👥 Cargando empleados de agenda antes de abrir modal de edición');
-                        await loadEmployeesForTaskModals();
+                    // Cargar datos necesarios
+                    if (typeof loadUsersForEditAssignment === 'function') {
+                        await loadUsersForEditAssignment();
                     }
                     
-                    // Asegurar que las etiquetas estén cargadas
-                    if (allTags.length === 0) {
-                        console.log('🏷️ Cargando etiquetas antes de abrir modal de edición');
-                        await loadTags();
+                    if (typeof loadDepartmentsForEditAssignment === 'function') {
+                        await loadDepartmentsForEditAssignment();
                     }
-                    
-                    // Cargar usuarios filtrados por departamento
-                    filterUsersByDepartment('edit');
                     
                     // Cargar etiquetas
-                    loadTagsForTaskSelect('edit');
+                    if (typeof loadTagsForTaskSelect === 'function') {
+                        loadTagsForTaskSelect('edit');
+                    }
                     
-                    // Seleccionar usuarios asignados
-                    if (task.assigned_users && task.assigned_users.length > 0) {
+                    // Configurar asignación según el tipo
+                    if (assignmentType === 'department' && task.assigned_department) {
+                        // Seleccionar departamento
+                        const deptSelect = document.getElementById('editTaskDepartmentSelect');
+                        if (deptSelect) {
+                            deptSelect.value = task.assigned_department;
+                        }
+                    } else if (assignmentType === 'user' && task.assigned_users && task.assigned_users.length > 0) {
+                        // Seleccionar usuarios específicos
                         setTimeout(() => {
                             task.assigned_users.forEach(userId => {
-                                const checkbox = document.querySelector(`#editUser_${userId}`);
+                                const checkbox = document.querySelector(`#edit_user_${userId}`);
                                 if (checkbox) {
                                     checkbox.checked = true;
                                 }
                             });
-                        }, 300);
+                            // Actualizar contador
+                            if (typeof updateEditSelectedUsersCount === 'function') {
+                                updateEditSelectedUsersCount();
+                            }
+                        }, 500);
                     }
                     
                     // Seleccionar etiquetas asignadas
@@ -2152,14 +2154,36 @@
                     return;
                 }
                 
-                // Obtener usuarios asignados de checkboxes
-                const userCheckboxes = document.querySelectorAll('#editTaskUsers input[type="checkbox"]:checked');
-                const assignedUsers = Array.from(userCheckboxes).map(checkbox => checkbox.value);
+                // Obtener tipo de asignación
+                const assignmentType = document.getElementById('editTaskAssignmentType').value;
                 
-                // Validar que se hayan seleccionado usuarios
-                if (assignedUsers.length === 0) {
-                    showAlert('Debes seleccionar al menos un usuario para asignar la tarea', 'warning');
+                if (!assignmentType) {
+                    showAlert('Debes seleccionar un tipo de asignación (Usuario o Departamento)', 'warning');
                     return;
+                }
+                
+                let assignedUsers = [];
+                let assignedDepartment = null;
+                
+                // Validar según el tipo de asignación
+                if (assignmentType === 'user') {
+                    // Obtener usuarios asignados de checkboxes
+                    const userCheckboxes = document.querySelectorAll('#editTaskUsers input[type="checkbox"]:checked');
+                    assignedUsers = Array.from(userCheckboxes).map(checkbox => checkbox.value);
+                    
+                    if (assignedUsers.length === 0) {
+                        showAlert('Debes seleccionar al menos un usuario para asignar la tarea', 'warning');
+                        return;
+                    }
+                    
+                } else if (assignmentType === 'department') {
+                    // Obtener departamento seleccionado
+                    assignedDepartment = document.getElementById('editTaskDepartmentSelect').value;
+                    
+                    if (!assignedDepartment) {
+                        showAlert('Debes seleccionar un departamento para asignar la tarea', 'warning');
+                        return;
+                    }
                 }
                 
                 // Obtener etiquetas seleccionadas de checkboxes
@@ -2172,11 +2196,15 @@
                     mode: document.getElementById('editTaskMode').value,
                     periodicity: document.getElementById('editTaskPeriodicity').value,
                     target_per_period: parseInt(document.getElementById('editTaskTarget').value) || 1,
-                    sla_time: document.getElementById('editTaskSLA').value || null,
-                    requires_evidence: document.getElementById('editTaskEvidence').checked,
-                    department: document.getElementById('editTaskDepartment').value || null,
-                    assigned_users: assignedUsers,
-                    specific_days: [], // Por ahora vacío, se puede expandir
+                    requires_evidence: document.getElementById('editTaskEvidence').value === 'true',
+                    
+                    // NUEVA LÓGICA DE ASIGNACIÓN
+                    assignment_type: assignmentType,
+                    assigned_users: assignmentType === 'user' ? assignedUsers : [],
+                    assigned_department: assignmentType === 'department' ? assignedDepartment : null,
+                    
+                    // CAMPOS DE COMPATIBILIDAD
+                    specific_days: [],
                     tags: selectedTags
                 };
                 
@@ -2252,6 +2280,8 @@
         // Renderizar tareas
         function renderTasks(tasks) {
             console.log('🎨 Renderizando tareas:', tasks.length);
+            console.log('🔍 allEmployees disponible:', Array.isArray(allEmployees), 'Cantidad:', allEmployees?.length);
+            console.log('🔍 allDepartments disponible:', Array.isArray(allDepartments), 'Cantidad:', allDepartments?.length);
             
             const container = document.getElementById('tasksContainer');
             if (!container) {
@@ -2281,16 +2311,94 @@
                     'biweekly': 'Quincenal'
                 }[task.periodicity] || task.periodicity;
                 
-                // Obtener nombres de empleados asignados
-                let assignedUsersText = 'Sin empleados asignados';
-                if (task.assigned_users && task.assigned_users.length > 0 && Array.isArray(allEmployees)) {
-                    const assignedUserNames = task.assigned_users.map(userId => {
-                        const employee = allEmployees.find(e => e._id === userId);
-                        return employee ? employee.name : 'Empleado no encontrado';
-                    });
-                    assignedUsersText = `Asignada a: ${assignedUserNames.join(', ')}`;
+                // Obtener información de asignación
+                let assignedUsersText = 'Sin asignación';
+                
+                if (task.assignment_type === 'department' && task.assigned_department) {
+                    // Tarea asignada a departamento
+                    console.log('🔍 Departamento asignado:', task.assigned_department, 'Tipo:', typeof task.assigned_department);
+                    
+                    // Primero verificar si el campo está poblado
+                    if (task.assigned_department && typeof task.assigned_department === 'object' && task.assigned_department.name) {
+                        assignedUsersText = `Asignada a: Departamento ${task.assigned_department.name}`;
+                        console.log('✅ Usando departamento poblado:', task.assigned_department.name);
+                    } else {
+                        // Si no está poblado, buscar en allDepartments
+                        const department = allDepartments ? allDepartments.find(d => d._id === task.assigned_department) : null;
+                        console.log('🔍 Buscando en allDepartments:', department);
+                        if (department) {
+                            assignedUsersText = `Asignada a: Departamento ${department.name}`;
+                            console.log('✅ Usando departamento de allDepartments:', department.name);
+                        } else {
+                            assignedUsersText = `Asignada a: Departamento (ID: ${task.assigned_department})`;
+                            console.log('❌ No se encontró departamento, usando ID');
+                        }
+                    }
+                } else if (task.assignment_type === 'user' && task.assigned_users && task.assigned_users.length > 0) {
+                    // Tarea asignada a usuarios específicos
+                    console.log('🔍 Usuarios asignados:', task.assigned_users, 'Tipo:', typeof task.assigned_users[0]);
+                    console.log('🔍 allEmployees disponible:', Array.isArray(allEmployees), 'Cantidad:', allEmployees?.length);
+                    
+                    if (Array.isArray(allEmployees)) {
+                        const assignedUserNames = task.assigned_users.map(userId => {
+                            console.log('🔍 Procesando usuario:', userId, 'Tipo:', typeof userId);
+                            
+                            // Verificar si es un objeto poblado o un ID
+                            if (typeof userId === 'object' && userId.name) {
+                                console.log('✅ Usando usuario poblado:', userId.name);
+                                return userId.name;
+                            } else if (typeof userId === 'object' && userId.nombre) {
+                                console.log('✅ Usando usuario poblado (nombre):', userId.nombre);
+                                return userId.nombre;
+                            } else {
+                                const employee = allEmployees.find(e => e._id === userId);
+                                console.log('🔍 Buscando en allEmployees:', employee);
+                                if (employee) {
+                                    console.log('✅ Usuario encontrado:', employee.name);
+                                    return employee.name;
+                                } else {
+                                    console.log('❌ Usuario no encontrado para ID:', userId);
+                                    return 'Usuario no encontrado';
+                                }
+                            }
+                        });
+                        assignedUsersText = `Asignada a: ${assignedUserNames.join(', ')}`;
+                    } else {
+                        assignedUsersText = `Asignada a: ${task.assigned_users.length} usuario(s)`;
+                        console.log('❌ allEmployees no está disponible');
+                    }
                 } else if (task.assigned_users && task.assigned_users.length > 0) {
-                    assignedUsersText = `Asignada a: ${task.assigned_users.length} usuario(s)`;
+                    // Compatibilidad con tareas antiguas
+                    console.log('🔍 Tarea antigua - Usuarios asignados:', task.assigned_users);
+                    
+                    if (Array.isArray(allEmployees)) {
+                        const assignedUserNames = task.assigned_users.map(userId => {
+                            console.log('🔍 Procesando usuario antiguo:', userId, 'Tipo:', typeof userId);
+                            
+                            // Verificar si es un objeto poblado o un ID
+                            if (typeof userId === 'object' && userId.name) {
+                                console.log('✅ Usando usuario poblado (antiguo):', userId.name);
+                                return userId.name;
+                            } else if (typeof userId === 'object' && userId.nombre) {
+                                console.log('✅ Usando usuario poblado (antiguo, nombre):', userId.nombre);
+                                return userId.nombre;
+                            } else {
+                                const employee = allEmployees.find(e => e._id === userId);
+                                console.log('🔍 Buscando en allEmployees (antiguo):', employee);
+                                if (employee) {
+                                    console.log('✅ Usuario encontrado (antiguo):', employee.name);
+                                    return employee.name;
+                                } else {
+                                    console.log('❌ Usuario no encontrado (antiguo) para ID:', userId);
+                                    return 'Usuario no encontrado';
+                                }
+                            }
+                        });
+                        assignedUsersText = `Asignada a: ${assignedUserNames.join(', ')}`;
+                    } else {
+                        assignedUsersText = `Asignada a: ${task.assigned_users.length} usuario(s)`;
+                        console.log('❌ allEmployees no está disponible (antiguo)');
+                    }
                 }
                 
                 // Obtener etiquetas de la tarea
@@ -2303,17 +2411,52 @@
                     tagsHTML = `<div class="mb-2">${taskTags.join('')}</div>`;
                 }
                 
+                // Determinar si es tarea temporal
+                const isTemporary = task.task_type === 'temporary';
+                
+                // Obtener clase de prioridad
+                const priorityClass = task.priority === 'urgent' ? 'temporary-task-urgent' : 
+                                    task.priority === 'high' ? 'temporary-task-high' : 
+                                    task.priority === 'normal' ? 'temporary-task-normal' : '';
+                
+                // Obtener badge de prioridad (solo para tareas temporales)
+                const priorityBadge = (isTemporary && task.priority) ? 
+                    `<span class="badge bg-${task.priority === 'urgent' ? 'danger' : task.priority === 'high' ? 'warning' : 'success'} me-1">
+                        ${task.priority === 'urgent' ? '🔴 Urgente' : task.priority === 'high' ? '🟡 Alta' : '🟢 Normal'}
+                    </span>` : '';
+                
+                // Obtener información temporal
+                let temporaryInfo = '';
+                if (isTemporary && task.temporary_config) {
+                    const config = task.temporary_config;
+                    if (config.type === 'single' && config.single_date) {
+                        temporaryInfo = `<p class="small text-warning mb-1"><i class="fas fa-calendar me-1"></i>Fecha: ${config.single_date}</p>`;
+                    } else if (config.type === 'range' && config.start_date && config.end_date) {
+                        temporaryInfo = `<p class="small text-warning mb-1"><i class="fas fa-calendar-range me-1"></i>Del ${config.start_date} al ${config.end_date}</p>`;
+                    } else if (config.type === 'recurring' && config.specific_days && config.specific_days.length > 0) {
+                        temporaryInfo = `<p class="small text-warning mb-1"><i class="fas fa-calendar-day me-1"></i>Días: ${config.specific_days.join(', ')}</p>`;
+                    }
+                    if (config.time_limit) {
+                        temporaryInfo += `<p class="small text-warning mb-1"><i class="fas fa-clock me-1"></i>Hora límite: ${config.time_limit}</p>`;
+                    }
+                }
+                
                 return `
                     <div class="col-md-6 col-lg-4 mb-3">
-                        <div class="card h-100">
+                        <div class="card h-100 ${isTemporary ? 'temporary-task-card ' + priorityClass : ''}">
                             <div class="card-body">
-                                <h6 class="card-title">${task.title}</h6>
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h6 class="card-title mb-0">${task.title}</h6>
+                                    ${isTemporary ? '<i class="fas fa-clock text-warning" title="Tarea Temporal"></i>' : ''}
+                                </div>
                                 <p class="card-text text-muted small">${task.description || 'Sin descripción'}</p>
                                 <div class="mb-2">
+                                    ${priorityBadge}
                                     <span class="badge bg-primary me-1">${modeText}</span>
                                     <span class="badge bg-secondary me-1">${periodicityText}</span>
                                     ${task.requires_evidence ? '<span class="badge bg-warning">Evidencia</span>' : ''}
                                 </div>
+                                ${temporaryInfo}
                                 ${tagsHTML}
                                 <p class="small text-info mb-1">${assignedUsersText}</p>
                                 ${task.sla_time ? `<p class="small text-muted mb-1">SLA: ${task.sla_time}</p>` : ''}
