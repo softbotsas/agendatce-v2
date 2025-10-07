@@ -395,7 +395,11 @@ const getTodayTasks = async (userId) => {
             ? `Tarea asignada a ${taskDef.assigned_users[0].name || 'usuario específico'}`
             : taskDef.specific_user
             ? `Tarea asignada a ${taskDef.specific_user.nombre || taskDef.specific_user.name || 'usuario específico'}`
-            : 'Tarea sin asignar'
+            : 'Tarea sin asignar',
+          // Campos para tareas temporales
+          task_type: taskDef.task_type || 'regular',
+          priority: taskDef.priority || 'normal',
+          temporary_config: taskDef.temporary_config || null
         };
       })
     );
@@ -1098,7 +1102,11 @@ const getAllUserTasks = async (userId) => {
             ? `Tarea asignada a ${taskDef.assigned_users[0].name || 'usuario específico'}`
             : taskDef.specific_user
             ? `Tarea asignada a ${taskDef.specific_user.nombre || taskDef.specific_user.name || 'usuario específico'}`
-            : 'Tarea sin asignar'
+            : 'Tarea sin asignar',
+          // Campos para tareas temporales
+          task_type: taskDef.task_type || 'regular',
+          priority: taskDef.priority || 'normal',
+          temporary_config: taskDef.temporary_config || null
         };
       })
     );
