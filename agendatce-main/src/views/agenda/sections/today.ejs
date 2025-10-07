@@ -256,9 +256,17 @@ function createTodayTaskCard(task) {
     </div>
   ` : '';
   
-  // Clase CSS para tareas atrasadas
-  const cardClass = isOverdueTask ? 'border-danger' : 'border-0';
-  const cardStyle = isOverdueTask ? 'border-left: 4px solid #dc3545 !important;' : '';
+  // Clase CSS para tareas atrasadas y temporales
+  let cardClass = 'border-0';
+  let cardStyle = '';
+  
+  if (isOverdueTask) {
+    cardClass = 'border-danger';
+    cardStyle = 'border-left: 4px solid #dc3545 !important;';
+  } else if (isTemporary) {
+    cardClass = 'border-warning';
+    cardStyle = 'border-left: 4px solid #ffc107 !important; background-color: #fff9e6;';
+  }
   
   return `
     <div class="card mb-3 shadow-sm ${cardClass}" style="${cardStyle}">
@@ -273,7 +281,10 @@ function createTodayTaskCard(task) {
             ${overdueInfo}
             <div class="d-flex align-items-center flex-wrap">
               <span class="badge bg-${getModeColor(task.mode)} me-2">${getModeText(task.mode)}</span>
-              <span class="badge bg-${getPeriodicityColor(task.periodicity)} me-2">${getPeriodicityText(task.periodicity)}</span>
+              ${isTemporary ? 
+                `<span class="badge bg-warning text-dark me-2"><i class="fas fa-clock me-1"></i>Temporal</span>` : 
+                `<span class="badge bg-${getPeriodicityColor(task.periodicity)} me-2">${getPeriodicityText(task.periodicity)}</span>`
+              }
               <span class="badge bg-${isOverdueTask ? 'danger' : slaStatus.color}">${isOverdueTask ? 'Atrasada' : slaStatus.text}</span>
             </div>
             ${task.tags && task.tags.length > 0 ? `

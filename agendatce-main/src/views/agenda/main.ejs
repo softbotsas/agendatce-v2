@@ -449,8 +449,8 @@
         // ===== FUNCIONES DE CONFIGURACIÓN =====
         
         // Variable global para almacenar todos los empleados de agenda
-        let allEmployees = [];
-        let allDepartments = [];
+        window.allEmployees = window.allEmployees || [];
+        window.allDepartments = window.allDepartments || [];
         
         // Variable global para almacenar todas las etiquetas
         let allTags = [];
@@ -471,15 +471,15 @@
                 console.log('📊 Empleados de agenda cargados:', data);
                 
                 if (data.success && data.data) {
-                    allEmployees = data.data;
-                    console.log('✅ Empleados de agenda almacenados:', allEmployees.length);
+                    window.allEmployees = data.data;
+                    console.log('✅ Empleados de agenda almacenados:', window.allEmployees.length);
                 } else {
                     console.error('❌ Error cargando empleados:', data.message);
-                    allEmployees = [];
+                    window.allEmployees = [];
                 }
             } catch (error) {
                 console.error('❌ Error cargando empleados:', error);
-                allEmployees = [];
+                window.allEmployees = [];
             }
         }
         
@@ -522,9 +522,9 @@
                     // Asegurar que data.data sea un array
                     if (Array.isArray(data.data)) {
                         // Guardar empleados en la variable global
-                        allEmployees = data.data;
-                        console.log('✅ Empleados de agenda almacenados globalmente:', allEmployees.length);
-                        console.log('🔍 Primer empleado:', allEmployees[0]);
+                        window.allEmployees = data.data;
+                        console.log('✅ Empleados de agenda almacenados globalmente:', window.allEmployees.length);
+                        console.log('🔍 Primer empleado:', window.allEmployees[0]);
                         // También renderizar para la UI
                         renderEmployees(data.data);
                     } else {
@@ -1282,7 +1282,7 @@
                 console.log('📊 Respuesta de departamentos:', data);
                 
                 if (data.success && data.data) {
-                    allDepartments = data.data; // Guardar departamentos globalmente
+                    window.allDepartments = data.data; // Guardar departamentos globalmente
                     renderDepartments(data.data);
                 } else {
                     showConfigurationError('Error al cargar departamentos: ' + (data.message || 'Error desconocido'));

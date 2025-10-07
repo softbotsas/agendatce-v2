@@ -2014,46 +2014,64 @@ window.toggleTemporaryEvidenceRequirement = function() {
 // Cargar datos para tareas temporales
 window.loadTemporaryTaskData = async function() {
     try {
-        // Cargar usuarios
-        if (window.allEmployees && window.allEmployees.length === 0) {
+        console.log('📊 Cargando datos para tarea temporal...');
+        console.log('📊 window.allEmployees:', window.allEmployees?.length || 'undefined');
+        console.log('📊 window.allDepartments:', window.allDepartments?.length || 'undefined');
+        
+        // Cargar usuarios si no están disponibles o están vacíos
+        if (!window.allEmployees || window.allEmployees.length === 0) {
+            console.log('📥 Cargando empleados desde API...');
             const response = await fetch('/agendatce/api/configuration/employees');
             const data = await response.json();
             if (data.success) {
                 window.allEmployees = data.data;
+                console.log('✅ Empleados cargados:', window.allEmployees.length);
             }
         }
         
-        // Cargar departamentos
-        if (window.allDepartments && window.allDepartments.length === 0) {
+        // Cargar departamentos si no están disponibles o están vacíos
+        if (!window.allDepartments || window.allDepartments.length === 0) {
+            console.log('📥 Cargando departamentos desde API...');
             const response = await fetch('/agendatce/api/configuration/departments');
             const data = await response.json();
             if (data.success) {
                 window.allDepartments = data.data;
+                console.log('✅ Departamentos cargados:', window.allDepartments.length);
             }
         }
         
         // Llenar select de usuarios
         const userSelect = document.getElementById('tempTaskUser');
-        userSelect.innerHTML = '<option value="">Seleccionar usuario...</option>';
-        if (window.allEmployees) {
-            window.allEmployees.forEach(emp => {
-                const option = document.createElement('option');
-                option.value = emp._id;
-                option.textContent = emp.name;
-                userSelect.appendChild(option);
-            });
+        if (userSelect) {
+            userSelect.innerHTML = '<option value="">Seleccionar usuario...</option>';
+            if (window.allEmployees && window.allEmployees.length > 0) {
+                window.allEmployees.forEach(emp => {
+                    const option = document.createElement('option');
+                    option.value = emp._id;
+                    option.textContent = emp.name;
+                    userSelect.appendChild(option);
+                });
+                console.log('✅ Select de usuarios llenado:', window.allEmployees.length, 'opciones');
+            } else {
+                console.log('⚠️ No hay empleados para llenar el select');
+            }
         }
         
         // Llenar select de departamentos
         const deptSelect = document.getElementById('tempTaskDepartment');
-        deptSelect.innerHTML = '<option value="">Seleccionar departamento...</option>';
-        if (window.allDepartments) {
-            window.allDepartments.forEach(dept => {
-                const option = document.createElement('option');
-                option.value = dept._id;
-                option.textContent = `${dept.name} (${dept.code || 'Sin código'})`;
-                deptSelect.appendChild(option);
-            });
+        if (deptSelect) {
+            deptSelect.innerHTML = '<option value="">Seleccionar departamento...</option>';
+            if (window.allDepartments && window.allDepartments.length > 0) {
+                window.allDepartments.forEach(dept => {
+                    const option = document.createElement('option');
+                    option.value = dept._id;
+                    option.textContent = `${dept.name} (${dept.code || 'Sin código'})`;
+                    deptSelect.appendChild(option);
+                });
+                console.log('✅ Select de departamentos llenado:', window.allDepartments.length, 'opciones');
+            } else {
+                console.log('⚠️ No hay departamentos para llenar el select');
+            }
         }
         
     } catch (error) {
