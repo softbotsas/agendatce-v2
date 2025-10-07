@@ -152,6 +152,30 @@ const shouldShowTaskToday = (taskDef, targetDate = new Date()) => {
   const is15th = dayOfMonth === 15;
   const is1st = dayOfMonth === 1;
   
+  // LÓGICA PARA TAREAS TEMPORALES
+  if (taskDef.task_type === 'temporary' && taskDef.temporary_config) {
+    const config = taskDef.temporary_config;
+    const todayStr = charlotteDate.toISOString().split('T')[0];
+    
+    // Un solo día
+    if (config.type === 'single' && config.single_date) {
+      return config.single_date === todayStr;
+    }
+    
+    // Rango de fechas
+    if (config.type === 'range' && config.start_date && config.end_date) {
+      return todayStr >= config.start_date && todayStr <= config.end_date;
+    }
+    
+    // Días específicos del mes (recurrente)
+    if (config.type === 'recurring' && config.specific_days && config.specific_days.length > 0) {
+      return config.specific_days.includes(dayOfMonth);
+    }
+    
+    return false; // Si no cumple ninguna condición, no mostrar
+  }
+  
+  // LÓGICA PARA TAREAS REGULARES
   // Verificar si la tarea tiene días específicos configurados
   if (taskDef.specific_days && taskDef.specific_days.length > 0) {
     // Para tareas semanales, usar días de la semana (0-6)
@@ -293,6 +317,47 @@ const getTodayTasks = async (userId) => {
     const tasksWithProgress = await Promise.all(
       virtualAssignments.map(async (assignment) => {
         const taskDef = assignment.task_definition;
+        
+        // ELIMINACIÓN AUTOMÁTICA DE TAREAS TEMPORALES
+        if (taskDef.task_type === 'temporary' && taskDef.temporary_config) {
+          const config = taskDef.temporary_config;
+          const today = new Date();
+          today.setHours(0, 0, 0, 0);
+          const todayStr = today.toISOString().split('T')[0];
+          
+          // CASO 1: Tarea de un solo día
+          if (config.type === 'single' && config.single_date) {
+            const taskDate = new Date(config.single_date);
+            taskDate.setHours(0, 0, 0, 0);
+            
+            // Si la fecha de la tarea es anterior a hoy
+            if (taskDate < today) {
+              // Verificar si fue completada
+              const completedLogs = await TaskLog.find({
+                user: userId,
+                task_definition: taskDef._id,
+                action_type: 'completed'
+              });
+              
+              if (completedLogs.length > 0) {
+                console.log(`🗑️ Tarea temporal "${taskDef.title}" completada en fecha pasada - ocultando`);
+                return null; // No mostrar esta tarea
+              }
+            }
+          }
+          
+          // CASO 2: Tarea de rango de fechas
+          if (config.type === 'range' && config.end_date) {
+            const endDate = new Date(config.end_date);
+            endDate.setHours(0, 0, 0, 0);
+            
+            // Si ya pasó la fecha final del rango, ocultar la tarea
+            if (today > endDate) {
+              console.log(`🗑️ Tarea temporal "${taskDef.title}" fuera de rango - ocultando`);
+              return null; // No mostrar esta tarea
+            }
+          }
+        }
         
         // Obtener logs de hoy para esta tarea y usuario
         const today = new Date();
@@ -1022,6 +1087,45 @@ const getAllUserTasks = async (userId) => {
     // Crear asignaciones virtuales y obtener logs
     const tasksWithProgress = await Promise.all(
       populatedTasks.map(async (taskDef) => {
+        
+        // FILTRAR TAREAS TEMPORALES EXPIRADAS
+        if (taskDef.task_type === 'temporary' && taskDef.temporary_config) {
+          const config = taskDef.temporary_config;
+          const today = new Date();
+          today.setHours(0, 0, 0, 0);
+          const todayStr = today.toISOString().split('T')[0];
+          
+          // Tarea de un solo día - ocultar si ya pasó y fue completada
+          if (config.type === 'single' && config.single_date) {
+            const taskDate = new Date(config.single_date);
+            taskDate.setHours(0, 0, 0, 0);
+            
+            if (taskDate < today) {
+              const completedLogs = await TaskLog.find({
+                user: userId,
+                task_definition: taskDef._id,
+                action_type: 'completed'
+              });
+              
+              if (completedLogs.length > 0) {
+                console.log(`🗑️ [getAllUserTasks] Tarea temporal "${taskDef.title}" completada - ocultando`);
+                return null;
+              }
+            }
+          }
+          
+          // Tarea de rango - ocultar si ya pasó la fecha final
+          if (config.type === 'range' && config.end_date) {
+            const endDate = new Date(config.end_date);
+            endDate.setHours(0, 0, 0, 0);
+            
+            if (today > endDate) {
+              console.log(`🗑️ [getAllUserTasks] Tarea temporal "${taskDef.title}" fuera de rango - ocultando`);
+              return null;
+            }
+          }
+        }
+        
         // Crear asignación virtual
         const assignment = {
           _id: `virtual_${taskDef._id}_${userId}`,
@@ -1111,12 +1215,15 @@ const getAllUserTasks = async (userId) => {
       })
     );
 
-    console.log(`🔍 getAllUserTasks - TAREAS CON PROGRESO DEVUELTAS: ${tasksWithProgress.length}`);
-    tasksWithProgress.forEach((task, index) => {
+    // Filtrar tareas null (temporales expiradas)
+    const availableTasks = tasksWithProgress.filter(task => task !== null);
+
+    console.log(`🔍 getAllUserTasks - TAREAS CON PROGRESO DEVUELTAS: ${availableTasks.length}`);
+    availableTasks.forEach((task, index) => {
       console.log(`🔍 getAllUserTasks - Tarea ${index + 1}:`, task.title, '(ID:', task._id, ')');
     });
 
-    return tasksWithProgress;
+    return availableTasks;
   } catch (error) {
     console.error('Error in getAllUserTasks:', error);
     throw error;
