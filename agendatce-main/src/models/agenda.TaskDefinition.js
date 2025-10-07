@@ -58,30 +58,56 @@ const TaskDefinitionSchema = new Schema({
   // Campos para asignación específica (solo a empleados específicos)
   assigned_users: [{
     type: Schema.Types.ObjectId,
-    ref: 'agenda.User',
-    required: true
+    ref: 'agenda.User'
   }],
-  // Mantener compatibilidad temporal
+  // Tipo de asignación: 'user' = usuarios específicos, 'department' = departamento completo
   assignment_type: {
     type: String,
-    enum: ['specific'],
-    default: 'specific'
+    enum: ['specific', 'user', 'department'],
+    default: null
   },
+  // Departamento asignado (cuando assignment_type = 'department')
+  assigned_department: {
+    type: Schema.Types.ObjectId,
+    ref: 'Department',
+    default: null
+  },
+  // Compatibilidad con sistema antiguo
   specific_user: {
     type: Schema.Types.ObjectId,
     ref: 'agenda.User',
     default: null
   },
-  // Departamento al que pertenece la tarea
   department: {
-    type: String, // Cambiado a String para permitir códigos como "dept_usa"
+    type: String,
     default: null
   },
-  // Si la tarea es específica para un departamento o global
   department_scope: {
     type: String,
     enum: ['department', 'global'],
     default: 'department'
+  },
+  // Campos para tareas temporales
+  task_type: {
+    type: String,
+    enum: ['regular', 'temporary'],
+    default: 'regular'
+  },
+  priority: {
+    type: String,
+    enum: ['normal', 'high', 'urgent'],
+    default: 'normal'
+  },
+  temporary_config: {
+    type: {
+      type: String,
+      enum: ['single', 'range', 'recurring']
+    },
+    single_date: String,
+    start_date: String,
+    end_date: String,
+    specific_days: [Number],
+    time_limit: String
   }
 }, {
   timestamps: true

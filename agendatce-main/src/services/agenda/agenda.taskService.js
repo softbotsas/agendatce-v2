@@ -208,31 +208,59 @@ const getTodayTasks = async (userId) => {
     });
     
  
+    // Obtener el usuario para verificar su departamento
+    const AgendaUser = require('../../models/agenda.User');
+    const currentUser = await AgendaUser.findById(userId);
+    
+    if (!currentUser) {
+      console.log('❌ Usuario no encontrado:', userId);
+      return {
+        success: false,
+        message: 'Usuario no encontrado',
+        data: []
+      };
+    }
+    
+    console.log('👤 Usuario encontrado:', currentUser.nombre, 'Departamento:', currentUser.departamento);
+    
     // Filtrar tareas por usuario asignado
-   
     const userTasks = allAvailableTasks.filter(taskDef => {
-     
-      
-      // Verificar si el usuario está en la lista de usuarios asignados
-      if (taskDef.assigned_users && taskDef.assigned_users.length > 0) {
-        const isAssigned = taskDef.assigned_users.some(assignedUserId => {
-          const match = assignedUserId.toString() === userId.toString();
-          
-          return match;
-        });
-        
-        if (isAssigned) return true;
+      // CASO 1: Tareas asignadas a usuarios específicos (NUEVO SISTEMA)
+      if (taskDef.assignment_type === 'user' && taskDef.assigned_users && taskDef.assigned_users.length > 0) {
+        const isAssigned = taskDef.assigned_users.some(assignedUserId => 
+          assignedUserId.toString() === userId.toString()
+        );
+        if (isAssigned) {
+          console.log(`✅ Tarea "${taskDef.title}" - Usuario asignado directamente`);
+          return true;
+        }
       }
       
-      // Compatibilidad temporal: verificar specific_user
-      if (taskDef.specific_user) {
-        const isSpecific = taskDef.specific_user.toString() === userId;
-       
-        if (isSpecific) return true;
+      // CASO 2: Tareas asignadas a departamento (NUEVO SISTEMA)
+      if (taskDef.assignment_type === 'department' && taskDef.assigned_department) {
+        if (currentUser.departamento && currentUser.departamento.toString() === taskDef.assigned_department.toString()) {
+          console.log(`✅ Tarea "${taskDef.title}" - Usuario en departamento asignado`);
+          return true;
+        }
       }
       
-      // Si no tiene usuarios asignados, no mostrar la tarea
-     
+      // CASO 3: Tareas con specific_user (SISTEMA ANTIGUO)
+      if (taskDef.specific_user && taskDef.specific_user.toString() === userId.toString()) {
+        console.log(`✅ Tarea "${taskDef.title}" - Usuario específico (antiguo)`);
+        return true;
+      }
+      
+      // CASO 4: Tareas con assigned_users sin assignment_type (SISTEMA ANTIGUO)
+      if (!taskDef.assignment_type && taskDef.assigned_users && taskDef.assigned_users.length > 0) {
+        const isAssigned = taskDef.assigned_users.some(assignedUserId => 
+          assignedUserId.toString() === userId.toString()
+        );
+        if (isAssigned) {
+          console.log(`✅ Tarea "${taskDef.title}" - Usuario en assigned_users (antiguo)`);
+          return true;
+        }
+      }
+      
       return false;
     });
     
@@ -925,28 +953,53 @@ const getAllUserTasks = async (userId) => {
 
     console.log('🔍 getAllUserTasks - TOTAL TAREAS DISPONIBLES:', allAvailableTasks.length);
 
+    // Obtener el usuario para verificar su departamento
+    const AgendaUser = require('../../models/agenda.User');
+    const currentUser = await AgendaUser.findById(userId);
+    
+    if (!currentUser) {
+      console.log('❌ Usuario no encontrado:', userId);
+      return [];
+    }
+    
+    console.log('👤 Usuario encontrado:', currentUser.nombre, 'Departamento:', currentUser.departamento);
+
     // Filtrar tareas por usuario asignado
     const userTasks = allAvailableTasks.filter(taskDef => {
-      console.log(`🔍 getAllUserTasks - REVISANDO TAREA: "${taskDef.title}"`);
-      console.log(`🔍 getAllUserTasks -   - assigned_users:`, taskDef.assigned_users);
-      console.log(`🔍 getAllUserTasks -   - Buscando userId: "${userId}"`);
-      
-      // Verificar si el usuario está en la lista de usuarios asignados
-      if (taskDef.assigned_users && taskDef.assigned_users.length > 0) {
-        const isAssigned = taskDef.assigned_users.some(assignedUserId => {
-          const match = assignedUserId.toString() === userId.toString();
-          console.log(`🔍 getAllUserTasks -     * Comparando "${assignedUserId.toString()}" === "${userId.toString()}" => ${match}`);
-          return match;
-        });
-        console.log(`🔍 getAllUserTasks -   - ¿Está en assigned_users? ${isAssigned}`);
-        if (isAssigned) return true;
+      // CASO 1: Tareas asignadas a usuarios específicos (NUEVO SISTEMA)
+      if (taskDef.assignment_type === 'user' && taskDef.assigned_users && taskDef.assigned_users.length > 0) {
+        const isAssigned = taskDef.assigned_users.some(assignedUserId => 
+          assignedUserId.toString() === userId.toString()
+        );
+        if (isAssigned) {
+          console.log(`✅ Tarea "${taskDef.title}" - Usuario asignado directamente`);
+          return true;
+        }
       }
       
-      // Compatibilidad temporal: verificar specific_user
-      if (taskDef.specific_user) {
-        const isSpecific = taskDef.specific_user.toString() === userId.toString();
-        console.log(`🔍 getAllUserTasks -   - ¿Es specific_user? ${isSpecific}`);
-        if (isSpecific) return true;
+      // CASO 2: Tareas asignadas a departamento (NUEVO SISTEMA)
+      if (taskDef.assignment_type === 'department' && taskDef.assigned_department) {
+        if (currentUser.departamento && currentUser.departamento.toString() === taskDef.assigned_department.toString()) {
+          console.log(`✅ Tarea "${taskDef.title}" - Usuario en departamento asignado`);
+          return true;
+        }
+      }
+      
+      // CASO 3: Tareas con specific_user (SISTEMA ANTIGUO)
+      if (taskDef.specific_user && taskDef.specific_user.toString() === userId.toString()) {
+        console.log(`✅ Tarea "${taskDef.title}" - Usuario específico (antiguo)`);
+        return true;
+      }
+      
+      // CASO 4: Tareas con assigned_users sin assignment_type (SISTEMA ANTIGUO)
+      if (!taskDef.assignment_type && taskDef.assigned_users && taskDef.assigned_users.length > 0) {
+        const isAssigned = taskDef.assigned_users.some(assignedUserId => 
+          assignedUserId.toString() === userId.toString()
+        );
+        if (isAssigned) {
+          console.log(`✅ Tarea "${taskDef.title}" - Usuario en assigned_users (antiguo)`);
+          return true;
+        }
       }
       
       return false;
@@ -1321,16 +1374,50 @@ const createTask = async (taskData) => {
       sla_time: taskData.sla_time,
       requires_evidence: taskData.requires_evidence,
       tags: taskData.tags,
-      assigned_users: taskData.assigned_users,
-      specific_days: taskData.specific_days,
+      assigned_users: taskData.assigned_users || [],
+      specific_days: taskData.specific_days || [],
       department: taskData.department,
       created_by: taskData.created_by,
-      active: true
+      active: true,
+      // Nuevos campos
+      assignment_type: taskData.assignment_type || null,
+      assigned_department: taskData.assigned_department || null,
+      task_type: taskData.task_type || 'regular',
+      priority: taskData.priority || 'normal',
+      temporary_config: taskData.temporary_config || null
     });
     
     await newTask.save();
-    
     console.log('✅ Tarea creada:', newTask._id);
+    
+    // Si la tarea es asignada a un departamento, crear assignments automáticamente
+    if (taskData.assignment_type === 'department' && taskData.assigned_department) {
+      console.log('🏢 Creando assignments para departamento:', taskData.assigned_department);
+      
+      // Obtener todos los usuarios del departamento
+      const AgendaUser = require('../../models/agenda.User');
+      const usersInDepartment = await AgendaUser.find({
+        departamento: taskData.assigned_department,
+        activo: true
+      });
+      
+      console.log(`👥 Usuarios encontrados en el departamento: ${usersInDepartment.length}`);
+      
+      // Crear un TaskAssignment para cada usuario del departamento
+      const TaskAssignment = require('../../models/agenda.TaskAssignment');
+      for (const user of usersInDepartment) {
+        const assignment = new TaskAssignment({
+          task_definition: newTask._id,
+          user: user._id,
+          start_date: new Date(),
+          activo: true,
+          assignment_type: 'specific'
+        });
+        await assignment.save();
+        console.log(`✅ Assignment creado para usuario: ${user.nombre}`);
+      }
+    }
+    
     return newTask;
   } catch (error) {
     console.error('Error en createTask:', error);
@@ -1343,6 +1430,12 @@ const updateTask = async (taskId, taskData) => {
   try {
     console.log('✏️ updateTask - ID:', taskId, 'Datos:', JSON.stringify(taskData, null, 2));
     
+    // Obtener la tarea actual para comparar
+    const currentTask = await TaskDefinition.findById(taskId);
+    if (!currentTask) {
+      throw new Error('Tarea no encontrada');
+    }
+    
     const updatedTask = await TaskDefinition.findByIdAndUpdate(taskId, {
       title: taskData.title,
       description: taskData.description,
@@ -1352,18 +1445,61 @@ const updateTask = async (taskId, taskData) => {
       sla_time: taskData.sla_time,
       requires_evidence: taskData.requires_evidence,
       tags: taskData.tags,
-      assigned_users: taskData.assigned_users,
-      specific_days: taskData.specific_days,
+      assigned_users: taskData.assigned_users || [],
+      specific_days: taskData.specific_days || [],
       department: taskData.department,
+      // Nuevos campos
+      assignment_type: taskData.assignment_type || currentTask.assignment_type,
+      assigned_department: taskData.assigned_department !== undefined ? taskData.assigned_department : currentTask.assigned_department,
+      task_type: taskData.task_type || currentTask.task_type || 'regular',
+      priority: taskData.priority || currentTask.priority || 'normal',
+      temporary_config: taskData.temporary_config !== undefined ? taskData.temporary_config : currentTask.temporary_config,
       updated_at: new Date()
     }, { new: true })
       .populate('tags', 'name display_name color category');
     
-    if (!updatedTask) {
-      throw new Error('Tarea no encontrada');
+    console.log('✅ Tarea actualizada:', updatedTask._id);
+    
+    // Si cambió a asignación por departamento, recrear assignments
+    if (taskData.assignment_type === 'department' && taskData.assigned_department) {
+      const TaskAssignment = require('../../models/agenda.TaskAssignment');
+      
+      // Verificar si cambió el departamento
+      const departmentChanged = currentTask.assigned_department?.toString() !== taskData.assigned_department.toString();
+      
+      if (departmentChanged || currentTask.assignment_type !== 'department') {
+        console.log('🏢 Departamento cambió, recreando assignments...');
+        
+        // Desactivar assignments antiguos
+        await TaskAssignment.updateMany(
+          { task_definition: taskId },
+          { activo: false }
+        );
+        
+        // Obtener usuarios del nuevo departamento
+        const AgendaUser = require('../../models/agenda.User');
+        const usersInDepartment = await AgendaUser.find({
+          departamento: taskData.assigned_department,
+          activo: true
+        });
+        
+        console.log(`👥 Usuarios encontrados en el departamento: ${usersInDepartment.length}`);
+        
+        // Crear nuevos assignments
+        for (const user of usersInDepartment) {
+          const assignment = new TaskAssignment({
+            task_definition: updatedTask._id,
+            user: user._id,
+            start_date: new Date(),
+            activo: true,
+            assignment_type: 'specific'
+          });
+          await assignment.save();
+          console.log(`✅ Assignment creado para usuario: ${user.nombre}`);
+        }
+      }
     }
     
-    console.log('✅ Tarea actualizada:', updatedTask._id);
     return updatedTask;
   } catch (error) {
     console.error('Error en updateTask:', error);
