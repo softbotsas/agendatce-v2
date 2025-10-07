@@ -2,3 +2,6 @@ node_modules
 
 # Ignorar archivos subidos por los usuarios
 public/assets/media
+
+# Ignorar configuraciones locales de Cursor
+.cursorrules
